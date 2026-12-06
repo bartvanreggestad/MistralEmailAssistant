@@ -1,0 +1,8 @@
+{
+  "name": "mistral-email-assistant",
+  "version": "1.1.0",
+  "description": "Outlook add-in voor het genereren en beantwoorden van e-mails met Mistral AI, inclusief stijlleer-functie.",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

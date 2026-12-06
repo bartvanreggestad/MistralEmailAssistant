@@ -1,0 +1,9 @@
+# Certificaten (zelfondertekend, per machine)
+certs/
+
+# Node
+node_modules/
+
+# Lokaal
+*.log
+.DS_Store
