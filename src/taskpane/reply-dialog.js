@@ -3,12 +3,14 @@
     "use strict";
 
     let emailDetails = null;
+    let styleProfile = null;
 
     // Office initialiseren
     Office.initialize = function (reason) {
         $(document).ready(function () {
             console.log("Office initialized in reply dialog: " + reason);
             setupEventHandlers();
+            loadStyleProfile();
             
             // Luister naar berichten van de parent
             window.addEventListener("message", function (event) {
@@ -19,6 +21,24 @@
             });
         });
     };
+
+    // Laad het stijl profiel
+    function loadStyleProfile() {
+        // Controleer of de style analyzer beschikbaar is
+        if (window.MistralStyleAnalyzer) {
+            window.MistralStyleAnalyzer.loadStyleProfile().then(profile => {
+                styleProfile = profile;
+                console.log("Style profile loaded in reply dialog:", profile);
+            }).catch(error => {
+                console.warn("No style profile found, using defaults");
+                styleProfile = window.MistralStyleAnalyzer ? 
+                    window.MistralStyleAnalyzer.DEFAULT_STYLE_PROFILE : null;
+            });
+        } else {
+            // Als de module niet geladen is, probeer dan later opnieuw
+            setTimeout(loadStyleProfile, 500);
+        }
+    }
 
     // Stel event handlers in
     function setupEventHandlers() {
@@ -54,7 +74,7 @@
 
         showLoading(true);
 
-        const prompt = buildReplyPrompt(emailDetails, { tone, style, model, additionalContext });
+        const prompt = buildReplyPrompt(emailDetails, { tone, style, model, additionalContext, styleProfile });
 
         callMistralAPI(prompt).then(response => {
             // Stuur het gegenereerde antwoord terug naar de parent
@@ -74,13 +94,43 @@
 
     // Bouw de prompt voor antwoord generatie
     function buildReplyPrompt(emailDetails, options) {
-        const systemPrompt = `Jij bent een professionele Nederlandse e-mail assistant.
+        // Gebruik de gepersonaliseerde prompt als die beschikbaar is
+        if (options.styleProfile && options.styleProfile.customSystemPrompt) {
+            const systemPrompt = `${options.styleProfile.customSystemPrompt}
+
+Specifieke opgave:
+Schrijf een antwoord op de volgende e-mail.
+
+Originele e-mail:
+Onderwerp: ${emailDetails.subject}
+Van: ${emailDetails.from}
+Aan: ${emailDetails.to.join(", ")}
+
+Inhoud:
+${emailDetails.body}
+
+${options.additionalContext ? "Aanvullende context: " + options.additionalContext : ""}
+
+Schrijf een antwoord:`;
+
+            return {
+                model: options.model,
+                messages: [
+                    { role: "system", content: systemPrompt }
+                ],
+                temperature: 0.7,
+                max_tokens: 1000
+            };
+        }
+
+        // Standaard prompt als er geen stijlprofiel is
+        const systemPrompt = `Jij bent een professionele ${options.styleProfile ? options.styleProfile.language === "nl-NL" ? "Nederlandse" : "Engelstalige" : "Nederlandse"} e-mail assistant.
 Schrijf een duidelijk, beleefd en professioneel antwoord op de volgende e-mail.
 
 Richtlijnen:
 - Gebruik een ${options.tone || "professionele"} toon
 - Houd rekening met de ${options.style || "standaard"} stijl
-- Antwoord in het Nederlands
+- Antwoord in het ${options.styleProfile ? options.styleProfile.language === "nl-NL" ? "Nederlands" : "Engels" : "Nederlands"}
 - Beantwoord alle belangrijke punten uit de originele e-mail
 - Wees beknopt maar compleet
 

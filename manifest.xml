@@ -8,11 +8,11 @@
 
   <!-- Basisgegevens -->
   <Id>c8e1d63e-9d8f-4f7a-8b3d-1e2f3a4b5c6d</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.1.0.0</Version>
   <ProviderName>Reggestad ICT Specialisten</ProviderName>
   <DefaultLocale>nl-NL</DefaultLocale>
   <DisplayName DefaultValue="Mistral Email Assistant"/>
-  <Description DefaultValue="Een Outlook-add-in voor het genereren en beantwoorden van e-mails met Mistral AI."/>
+  <Description DefaultValue="Een Outlook-add-in voor het genereren en beantwoorden van e-mails met Mistral AI. Leert van je schrijfstijl."/>
   <IconUrl DefaultValue="~/assets/icon-64.png"/>
   <HighResolutionIconUrl DefaultValue="~/assets/icon-128.png"/>
   <SupportUrl DefaultValue="https://www.reggestad.nl"/>
@@ -69,7 +69,7 @@
           <FunctionFile resid="Commands.Url"/>
           
           <AllFormsFactor>
-            <!-- Extensieknop in berichtlijst (lezen) -->
+            <!-- Extensieknoppen in berichtlijst (lezen) -->
             <ExtensionPoint xsi:type="MessageReadCommandSurface">
               <OfficeTab id="TabDefault">
                 <Group id="msgReadGroup">
@@ -117,11 +117,25 @@
                       <FunctionName>summarizeEmail</FunctionName>
                     </Action>
                   </Control>
+                  <Control xsi:type="Button" id="msgReadLearnStyle">
+                    <Label resid="LearnStyleButton.Label"/>
+                    <Supertip>
+                      <Title resid="LearnStyleButton.Label"/>
+                      <Description resid="LearnStyleButton.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon.16x16"/>
+                      <bt:Image size="32" resid="Icon.32x32"/>
+                    </Icon>
+                    <Action xsi:type="ExecuteFunction">
+                      <FunctionName>learnWritingStyle</FunctionName>
+                    </Action>
+                  </Control>
                 </Group>
               </OfficeTab>
             </ExtensionPoint>
             
-            <!-- Extensieknop in bewerkingsmodus (nieuw bericht/reply) -->
+            <!-- Extensieknoppen in bewerkingsmodus (nieuw bericht/reply) -->
             <ExtensionPoint xsi:type="MessageComposeCommandSurface">
               <OfficeTab id="TabDefault">
                 <Group id="msgComposeGroup">
@@ -178,12 +192,14 @@
         <bt:String id="GenerateReplyButton.Label" DefaultValue="Antwoord genereren"/>
         <bt:String id="GenerateEmailButton.Label" DefaultValue="E-mail genereren"/>
         <bt:String id="SummarizeButton.Label" DefaultValue="Samenvatten"/>
+        <bt:String id="LearnStyleButton.Label" DefaultValue="Leer mijn stijl"/>
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open het Mistral paneel voor geavanceerde e-mail functionaliteit."/>
         <bt:String id="GenerateReplyButton.Tooltip" DefaultValue="Gebruik Mistral AI om automatisch een antwoord op deze e-mail te genereren."/>
         <bt:String id="GenerateEmailButton.Tooltip" DefaultValue="Gebruik Mistral AI om automatisch een nieuwe e-mail te genereren."/>
         <bt:String id="SummarizeButton.Tooltip" DefaultValue="Gebruik Mistral AI om een samenvatting van deze e-mail te genereren."/>
+        <bt:String id="LearnStyleButton.Tooltip" DefaultValue="Leer van je verzonden e-mails om je persoonlijke schrijfstijl te analyseren en toe te passen."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

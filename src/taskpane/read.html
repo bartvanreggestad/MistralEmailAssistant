@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../styles/style.css" />
     <script src="https://appsforoffice.microsoft.com/lib/1.1/host/office.js" type="text/javascript"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+    <script src="../shared/style-analyzer.js" type="text/javascript"></script>
     <script src="read.js" type="text/javascript"></script>
 </head>
 <body>
@@ -34,6 +35,17 @@
                 <button id="btn-summarize" class="btn btn-primary">Samenvatten</button>
                 <button id="btn-translate" class="btn btn-secondary">Vertalen</button>
                 <button id="btn-generate-reply" class="btn btn-primary">Antwoord genereren</button>
+            </div>
+        </div>
+
+        <div class="section" id="style-profile-section" style="display: none;">
+            <h2>Jouw Schrijfstijl Profiel</h2>
+            <div class="profile-container">
+                <div class="profile-info" id="style-profile-info">
+                    <p>Geen stijlprofiel geladen.</p>
+                </div>
+                <button id="btn-learn-style" class="btn btn-primary">Leer Mijn Stijl</button>
+                <button id="btn-view-profile" class="btn btn-secondary">Bekijk Profiel</button>
             </div>
         </div>
 

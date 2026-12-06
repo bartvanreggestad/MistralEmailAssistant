@@ -4,6 +4,20 @@
 (function () {
     "use strict";
 
+    // Laad de style analyzer module
+    const styleAnalyzerScript = document.createElement('script');
+    styleAnalyzerScript.src = '../shared/style-analyzer.js';
+    document.head.appendChild(styleAnalyzerScript);
+
+    // Wacht tot de style analyzer geladen is
+    let styleAnalyzerReady = false;
+    const styleAnalyzerInterval = setInterval(function() {
+        if (window.MistralStyleAnalyzer) {
+            styleAnalyzerReady = true;
+            clearInterval(styleAnalyzerInterval);
+        }
+    }, 100);
+
     // Office initialiseren
     Office.initialize = function (reason) {
         console.log("Office initialized: " + reason);
@@ -174,6 +188,118 @@
         });
     }
 
+    // Functie voor het leren van de schrijfstijl
+    function learnWritingStyle(event) {
+        console.log("Learning writing style...");
+        
+        // Toon een notificatie dat de analyse gestart is
+        Office.context.mailbox.item.notificationMessages.replaceAsync(
+            "style-learning",
+            { type: "informationalMessage", message: "Stijlanalyse gestart..." }
+        );
+        
+        // Wacht tot de style analyzer klaar is
+        const checkAnalyzer = setInterval(function() {
+            if (styleAnalyzerReady && window.MistralStyleAnalyzer) {
+                clearInterval(checkAnalyzer);
+                
+                // Start de stijlanalyse
+                window.MistralStyleAnalyzer.learnWritingStyle(10, function(progress) {
+                    // Update de notificatie met de voortgang
+                    if (progress.step === "fetching") {
+                        Office.context.mailbox.item.notificationMessages.replaceAsync(
+                            "style-learning",
+                            { type: "informationalMessage", message: progress.message }
+                        );
+                    } else if (progress.step === "analyzing") {
+                        Office.context.mailbox.item.notificationMessages.replaceAsync(
+                            "style-learning",
+                            { type: "informationalMessage", message: progress.message }
+                        );
+                    } else if (progress.step === "combining") {
+                        Office.context.mailbox.item.notificationMessages.replaceAsync(
+                            "style-learning",
+                            { type: "informationalMessage", message: progress.message }
+                        );
+                    } else if (progress.step === "saving") {
+                        Office.context.mailbox.item.notificationMessages.replaceAsync(
+                            "style-learning",
+                            { type: "informationalMessage", message: progress.message }
+                        );
+                    } else if (progress.step === "complete") {
+                        Office.context.mailbox.item.notificationMessages.replaceAsync(
+                            "style-learning",
+                            { type: "informationalMessage", message: progress.message }
+                        );
+                        event.completed();
+                    } else if (progress.step === "start") {
+                        Office.context.mailbox.item.notificationMessages.replaceAsync(
+                            "style-learning",
+                            { type: "informationalMessage", message: progress.message }
+                        );
+                    }
+                }).then(profile => {
+                    // Toon een succesbericht met wat er is geleerd
+                    const summary = formatStyleSummary(profile);
+                    Office.context.mailbox.item.notificationMessages.replaceAsync(
+                        "style-success",
+                        { type: "informationalMessage", message: summary }
+                    );
+                    event.completed();
+                }).catch(error => {
+                    console.error("Error learning writing style:", error);
+                    showError("Fout bij leren schrijfstijl: " + error.message);
+                    event.completed();
+                });
+            }
+        }, 200);
+    }
+
+    // Formateer een samenvatting van het stijlprofiel
+    function formatStyleSummary(profile) {
+        const parts = [];
+        
+        parts.push(`Stijlanalyse voltooid!`);
+        parts.push(`Geanalyseerde e-mails: ${profile.emailCount}`);
+        parts.push(`Taal: ${profile.language}`);
+        parts.push(`Formaliteit: ${translateFormality(profile.formality)}`);
+        parts.push(`Toon: ${translateTone(profile.tone)}`);
+        
+        if (profile.usesGreetings) {
+            parts.push(`Gebruikt aanhef`);
+        }
+        if (profile.usesSignatures) {
+            parts.push(`Gebruikt handtekening`);
+        }
+        if (profile.usesTechnicalTerms) {
+            parts.push(`Gebruikt technische termen`);
+        }
+        
+        return parts.join(" | ");
+    }
+
+    // Vertaal formaliteit
+    function translateFormality(formality) {
+        const translations = {
+            "formal": "Formeel",
+            "professional": "Professioneel",
+            "casual": "Informeel"
+        };
+        return translations[formality] || formality;
+    }
+
+    // Vertaal toon
+    function translateTone(tone) {
+        const translations = {
+            "friendly": "Vriendelijk",
+            "direct": "Direct",
+            "enthusiastic": "Enthousiast",
+            "neutral": "Neutraal",
+            "concerned": "Bezorgd"
+        };
+        return translations[tone] || tone;
+    }
+
     // Haal een property van het item op
     function getItemPropertyAsync(item, propertyName) {
         return new Promise((resolve, reject) => {
@@ -181,7 +307,7 @@
                 if (result.status === "succeeded") {
                     resolve(result.value);
                 } else {
-                    reject(new Error(`Fout bij ophalen ${propertyName}: ${result.error.message}`));
+                    resolve(null);
                 }
             });
         });
@@ -239,7 +365,7 @@
             if (result.status === "succeeded") {
                 const replyItem = result.value;
                 
-                // Voeg de gegenereerde content toe
+                // Voeg de content toe
                 replyItem.body.setAsync(content, { coercionType: Office.CoercionType.Html }, function (setResult) {
                     if (setResult.status === "succeeded") {
                         console.log("Reply inserted successfully");
@@ -322,5 +448,6 @@
     Office.actions.associate("generateReply", generateReply);
     Office.actions.associate("generateEmail", generateEmail);
     Office.actions.associate("summarizeEmail", summarizeEmail);
+    Office.actions.associate("learnWritingStyle", learnWritingStyle);
 
 })();

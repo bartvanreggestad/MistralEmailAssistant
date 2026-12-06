@@ -2,6 +2,8 @@
 (function () {
     "use strict";
 
+    let styleProfile = null;
+
     // Office initialiseren
     Office.initialize = function (reason) {
         $(document).ready(function () {
@@ -9,8 +11,147 @@
             loadEmailDetails();
             setupEventHandlers();
             loadSettings();
+            loadStyleProfile();
         });
     };
+
+    // Laad het stijl profiel
+    function loadStyleProfile() {
+        // Controleer of de style analyzer beschikbaar is
+        if (window.MistralStyleAnalyzer) {
+            window.MistralStyleAnalyzer.loadStyleProfile().then(profile => {
+                styleProfile = profile;
+                console.log("Style profile loaded:", profile);
+                displayStyleProfile();
+                $("#style-profile-section").show();
+            }).catch(error => {
+                console.warn("No style profile found, using defaults");
+                styleProfile = window.MistralStyleAnalyzer ? 
+                    window.MistralStyleAnalyzer.DEFAULT_STYLE_PROFILE : null;
+                $("#style-profile-section").show();
+                displayStyleProfile();
+            });
+        } else {
+            // Als de module niet geladen is, probeer dan later opnieuw
+            setTimeout(loadStyleProfile, 500);
+        }
+    }
+
+    // Toon het stijl profiel
+    function displayStyleProfile() {
+        if (!styleProfile) {
+            $("#style-profile-info").html(`
+                <p>Er is nog geen stijlprofiel geleerd.</p>
+                <p>Klik op "Leer Mijn Stijl" om je persoonlijke schrijfstijl te analyseren.</p>
+            `);
+            return;
+        }
+
+        const analysisDate = styleProfile.analysisDate ? new Date(styleProfile.analysisDate).toLocaleDateString("nl-NL") : "Onbekend";
+        
+        let html = `
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <strong>Laatste analyse:</strong> ${analysisDate}
+                </div>
+                <div class="profile-item">
+                    <strong>Geanalyseerde e-mails:</strong> ${styleProfile.emailCount}
+                </div>
+                <div class="profile-item">
+                    <strong>Taal:</strong> ${styleProfile.language === "nl-NL" ? "Nederlands" : "Engels"}
+                </div>
+                <div class="profile-item">
+                    <strong>Formaliteit:</strong> ${translateFormality(styleProfile.formality)}
+                </div>
+                <div class="profile-item">
+                    <strong>Toon:</strong> ${translateTone(styleProfile.tone)}
+                </div>
+                <div class="profile-item">
+                    <strong>Woordenschat:</strong> ${translateComplexity(styleProfile.vocabularyComplexity)}
+                </div>
+                <div class="profile-item">
+                    <strong>Gem. zinslengte:</strong> ${styleProfile.averageSentenceLength} woorden
+                </div>
+                <div class="profile-item">
+                    <strong>Gem. woordlengte:</strong> ${styleProfile.averageWordLength} letters
+                </div>
+        `;
+
+        if (styleProfile.usesGreetings) {
+            html += `<div class="profile-item"><strong>Aanhef:</strong> ${styleProfile.greetingStyle || "Gebruikt"}</div>`;
+        }
+        if (styleProfile.usesSignatures) {
+            html += `<div class="profile-item"><strong>Handtekening:</strong> Gebruikt</div>`;
+        }
+        if (styleProfile.usesBulletPoints) {
+            html += `<div class="profile-item"><strong>Opsommingstekens:</strong> Gebruikt</div>`;
+        }
+        if (styleProfile.usesNumberedLists) {
+            html += `<div class="profile-item"><strong>Genummerde lijsten:</strong> Gebruikt</div>`;
+        }
+        if (styleProfile.usesTechnicalTerms) {
+            html += `<div class="profile-item"><strong>Technische termen:</strong> Gebruikt</div>`;
+        }
+        if (styleProfile.usesEmojis) {
+            html += `<div class="profile-item"><strong>Emoji's:</strong> Gebruikt</div>`;
+        }
+
+        html += `</div>`;
+
+        if (styleProfile.commonPhrases && styleProfile.commonPhrases.length > 0) {
+            html += `
+                <div class="profile-section">
+                    <h4>Veelgebruikte zinnen:</h4>
+                    <ul>
+                        ${styleProfile.commonPhrases.slice(0, 5).map(phrase => `<li>${phrase}</li>`).join("")}
+                    </ul>
+                </div>
+            `;
+        }
+
+        if (styleProfile.frequentlyUsedWords && styleProfile.frequentlyUsedWords.length > 0) {
+            html += `
+                <div class="profile-section">
+                    <h4>Veelgebruikte woorden:</h4>
+                    <p>${styleProfile.frequentlyUsedWords.slice(0, 10).join(", ")}</p>
+                </div>
+            `;
+        }
+
+        $("#style-profile-info").html(html);
+    }
+
+    // Vertaal formaliteit
+    function translateFormality(formality) {
+        const translations = {
+            "formal": "Formeel",
+            "professional": "Professioneel",
+            "casual": "Informeel"
+        };
+        return translations[formality] || formality;
+    }
+
+    // Vertaal toon
+    function translateTone(tone) {
+        const translations = {
+            "friendly": "Vriendelijk",
+            "direct": "Direct",
+            "enthusiastic": "Enthousiast",
+            "neutral": "Neutraal",
+            "concerned": "Bezorgd"
+        };
+        return translations[tone] || tone;
+    }
+
+    // Vertaal complexiteit
+    function translateComplexity(complexity) {
+        const translations = {
+            "low": "Eenvoudig",
+            "medium": "Gemiddeld",
+            "high": "Complex"
+        };
+        return translations[complexity] || complexity;
+    }
 
     // Laad de e-mail details
     function loadEmailDetails() {
@@ -67,24 +208,43 @@
         $("#btn-save-key").click(function () {
             saveApiKey();
         });
-    }
 
-    // Laad instellingen
-    function loadSettings() {
-        // Laad API key status
-        getMistralApiKey().then(apiKey => {
-            if (apiKey) {
-                $("#api-key-status").text("API key is ingesteld").css("color", "green");
-            } else {
-                $("#api-key-status").text("Geen API key ingesteld").css("color", "red");
-            }
-        }).catch(error => {
-            $("#api-key-status").text("Fout bij laden API key").css("color", "red");
+        // Leer mijn stijl knop
+        $("#btn-learn-style").click(function () {
+            learnWritingStyle();
         });
 
-        // Laad geselecteerd model
-        const savedModel = localStorage.getItem("mistralModel") || "mistral-small";
-        $("#model-select").val(savedModel);
+        // Bekijk profiel knop
+        $("#btn-view-profile").click(function () {
+            // Toon of verberg het profiel
+            $("#style-profile-info").toggle();
+        });
+    }
+
+    // Leer de schrijfstijl
+    function learnWritingStyle() {
+        if (window.MistralStyleAnalyzer) {
+            $("#btn-learn-style").prop("disabled", true).text("Analyseren...");
+            
+            window.MistralStyleAnalyzer.learnWritingStyle(10, function(progress) {
+                // Update UI met voortgang
+                if (progress.step === "start") {
+                    showLoading(true);
+                } else if (progress.step === "complete") {
+                    $("#btn-learn-style").prop("disabled", false).text("Leer Mijn Stijl");
+                    showLoading(false);
+                    // Laad het nieuwe profiel
+                    loadStyleProfile();
+                    showSuccess("Stijlanalyse voltooid! Je schrijfstijl is nu geleerd.");
+                }
+            }).catch(error => {
+                $("#btn-learn-style").prop("disabled", false).text("Leer Mijn Stijl");
+                showLoading(false);
+                showError("Fout bij leren schrijfstijl: " + error.message);
+            });
+        } else {
+            showError("Stijlanalyse module niet beschikbaar. Probeer de pagina te verversen.");
+        }
     }
 
     // Genereer een samenvatting
@@ -97,7 +257,19 @@
         item.body.getAsync(Office.CoercionType.Text, function (result) {
             if (result.status === "succeeded") {
                 const emailContent = result.value;
-                const prompt = buildSummaryPrompt(emailContent, item.subject);
+                const subject = item.subject || "";
+                
+                const prompt = {
+                    model: $("#model-select").val(),
+                    messages: [
+                        {
+                            role: "system",
+                            content: `Jij bent een professionele assistent. Geef een korte, heldere samenvatting van de volgende e-mail. Onderwerp: ${subject}. E-mail inhoud: ${emailContent}. Geef een samenvatting in maximaal 5 regels.`
+                        }
+                    ],
+                    temperature: 0.3,
+                    max_tokens: 200
+                };
                 
                 callMistralAPI(prompt).then(response => {
                     showResponse("Samenvatting:", response);
@@ -124,7 +296,17 @@
         item.body.getAsync(Office.CoercionType.Text, function (result) {
             if (result.status === "succeeded") {
                 const emailContent = result.value;
-                const prompt = buildTranslationPrompt(emailContent, targetLanguage);
+                const prompt = {
+                    model: $("#model-select").val(),
+                    messages: [
+                        {
+                            role: "system",
+                            content: `Jij bent een vertaler. Vertaal de volgende tekst naar ${targetLanguage}. Behoud de toon en stijl van de originele tekst. Vertaal alleen de inhoud, voeg geen uitleg toe. Originele tekst: ${emailContent}. Vertaalde tekst:`
+                        }
+                    ],
+                    temperature: 0.2,
+                    max_tokens: 1500
+                };
                 
                 callMistralAPI(prompt).then(response => {
                     showResponse(`Vertaald naar ${targetLanguage}:`, response);
@@ -165,7 +347,27 @@
                 body: body
             };
             
-            const prompt = buildReplyPrompt(emailDetails);
+            const prompt = {
+                model: $("#model-select").val(),
+                messages: [
+                    {
+                        role: "system",
+                        content: `Jij bent een professionele e-mail assistant. Schrijf een duidelijk, beleefd en professioneel antwoord op de volgende e-mail. Gebruik een ${styleProfile ? translateFormality(styleProfile.formality).toLowerCase() : "professionele"} toon. 
+                        
+Originele e-mail:
+Onderwerp: ${emailDetails.subject}
+Van: ${emailDetails.from}
+Aan: ${emailDetails.to.join(", ")}
+
+Inhoud:
+${emailDetails.body}
+
+Schrijf een antwoord:`
+                    }
+                ],
+                temperature: 0.7,
+                max_tokens: 1000
+            };
             
             callMistralAPI(prompt).then(response => {
                 showResponse("Voorgesteld antwoord:", response);
@@ -224,74 +426,6 @@
                 }
             });
         });
-    }
-
-    // Bouw prompt voor samenvatting
-    function buildSummaryPrompt(emailContent, subject) {
-        const systemPrompt = `Jij bent een professionele assistent. Geef een korte, heldere samenvatting van de volgende e-mail.
-
-Onderwerp: ${subject || "Onbekend"}
-
-E-mail inhoud:
-${emailContent}
-
-Geef een samenvatting in maximaal 5 regels:`;
-
-        return {
-            model: $("#model-select").val(),
-            messages: [
-                { role: "system", content: systemPrompt }
-            ],
-            temperature: 0.3,
-            max_tokens: 200
-        };
-    }
-
-    // Bouw prompt voor vertaling
-    function buildTranslationPrompt(emailContent, targetLanguage) {
-        const systemPrompt = `Jij bent een vertaler. Vertaal de volgende tekst naar ${targetLanguage}. 
-Behoud de toon en stijl van de originele tekst. Vertaal alleen de inhoud, voeg geen uitleg toe.
-
-Originele tekst:
-${emailContent}
-
-Vertaalde tekst:`;
-
-        return {
-            model: $("#model-select").val(),
-            messages: [
-                { role: "system", content: systemPrompt }
-            ],
-            temperature: 0.2,
-            max_tokens: 1500
-        };
-    }
-
-    // Bouw prompt voor antwoord
-    function buildReplyPrompt(emailDetails) {
-        const systemPrompt = `Jij bent een professionele e-mail assistant. 
-Schrijf een duidelijk, beleefd en professioneel antwoord op de volgende e-mail.
-Gebruik een formele toon. Houd rekening met de context en de relatie met de afzender.
-Antwoord in het Nederlands.
-
-Originele e-mail:
-Onderwerp: ${emailDetails.subject}
-Van: ${emailDetails.from}
-Aan: ${emailDetails.to.join(", ")}
-
-Inhoud:
-${emailDetails.body}
-
-Schrijf een antwoord:`;
-
-        return {
-            model: $("#model-select").val(),
-            messages: [
-                { role: "system", content: systemPrompt }
-            ],
-            temperature: 0.7,
-            max_tokens: 1000
-        };
     }
 
     // Roep Mistral API aan
@@ -403,15 +537,15 @@ Schrijf een antwoord:`;
         `);
     }
 
+    // Toon succesbericht
+    function showSuccess(message) {
+        showResponse("Succes!", message);
+    }
+
     // Toon foutmelding
     function showError(message) {
         console.error(message);
-        $("#ai-response-section").show();
-        $("#ai-response").append(`
-            <div class="error-message">
-                <strong>Fout:</strong> ${message}
-            </div>
-        `);
+        showResponse("Fout", message);
     }
 
 })();
