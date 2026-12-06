@@ -7,3 +7,4 @@ node_modules/
 # Lokaal
 *.log
 .DS_Store
+oscar-review/
